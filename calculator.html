@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            user-select: none;
+        }
+
+        .calculator {
+            width: 340px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.3),
+                0 2px 8px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        /* ========== Display ========== */
+        .display {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 16px 20px;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .display .expression {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.5);
+            min-height: 22px;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+            font-family: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace;
+        }
+
+        .display .result {
+            font-size: 40px;
+            font-weight: 600;
+            color: #ffffff;
+            min-height: 48px;
+            word-break: break-all;
+            text-align: right;
+            width: 100%;
+            font-family: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace;
+            transition: font-size 0.15s ease;
+        }
+
+        .display .result.small {
+            font-size: 28px;
+        }
+
+        /* ========== Button Grid ========== */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 18px 0;
+            font-size: 22px;
+            font-weight: 500;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-family: inherit;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0);
+            transition: background 0.15s ease;
+            border-radius: inherit;
+        }
+
+        .btn:active::after {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* Number buttons */
+        .btn.number {
+            background: #f0f0f5;
+            color: #1a1a2e;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .btn.number:hover {
+            background: #e4e4ec;
+        }
+
+        .btn.number:active {
+            transform: scale(0.94);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Operator buttons */
+        .btn.operator {
+            background: #e8e0ff;
+            color: #5b3cc4;
+            box-shadow: 0 2px 4px rgba(91, 60, 196, 0.1);
+        }
+
+        .btn.operator:hover {
+            background: #ddd0ff;
+        }
+
+        .btn.operator:active {
+            transform: scale(0.94);
+            box-shadow: 0 1px 2px rgba(91, 60, 196, 0.1);
+        }
+
+        /* Special buttons (C, ±, %) */
+        .btn.special {
+            background: #ffecf0;
+            color: #d6336c;
+            box-shadow: 0 2px 4px rgba(214, 51, 108, 0.08);
+        }
+
+        .btn.special:hover {
+            background: #ffdce3;
+        }
+
+        .btn.special:active {
+            transform: scale(0.94);
+        }
+
+        /* Equals button */
+        .btn.equals {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn.equals:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .btn.equals:active {
+            transform: scale(0.94) translateY(0);
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Span two columns */
+        .btn.span-two {
+            grid-column: span 2;
+        }
+
+        /* ========== Footer ========== */
+        .footer {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 12px;
+            color: rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.3px;
+        }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 400px) {
+            .calculator {
+                width: calc(100vw - 32px);
+                padding: 16px;
+                border-radius: 20px;
+            }
+            .btn {
+                padding: 14px 0;
+                font-size: 18px;
+                border-radius: 12px;
+            }
+            .buttons {
+                gap: 10px;
+            }
+            .display .result {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn special" data-action="clear">C</button>
+            <button class="btn special" data-action="sign">±</button>
+            <button class="btn special" data-action="percent">%</button>
+            <button class="btn operator" data-action="divide">÷</button>
+
+            <button class="btn number" data-value="7">7</button>
+            <button class="btn number" data-value="8">8</button>
+            <button class="btn number" data-value="9">9</button>
+            <button class="btn operator" data-action="multiply">×</button>
+
+            <button class="btn number" data-value="4">4</button>
+            <button class="btn number" data-value="5">5</button>
+            <button class="btn number" data-value="6">6</button>
+            <button class="btn operator" data-action="subtract">−</button>
+
+            <button class="btn number" data-value="1">1</button>
+            <button class="btn number" data-value="2">2</button>
+            <button class="btn number" data-value="3">3</button>
+            <button class="btn operator" data-action="add">+</button>
+
+            <button class="btn number span-two" data-value="0">0</button>
+            <button class="btn number" data-value=".">.</button>
+            <button class="btn equals" data-action="calculate">=</button>
+        </div>
+
+        <div class="footer">⌨ 支持键盘输入</div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ---------- State ----------
+            const state = {
+                current: '0',       // current number being typed
+                previous: null,     // previous operand
+                operation: null,    // pending operation
+                resetNext: false,   // start fresh on next digit input
+                expression: '',     // shown above the main result
+            };
+
+            const MAX_DIGITS = 15;
+
+            // ---------- DOM refs ----------
+            const resultEl = document.getElementById('result');
+            const expressionEl = document.getElementById('expression');
+
+            // ---------- Helpers ----------
+            function updateDisplay() {
+                // Format current value with commas for readability
+                const parts = state.current.split('.');
+                let intPart = parts[0];
+                if (intPart.length > 3 && !intPart.startsWith('Infinity') && intPart !== 'NaN' && intPart !== '-Infinity') {
+                    const sign = intPart.startsWith('-') ? '-' : '';
+                    intPart = sign + intPart.replace(/^-?/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                }
+                const display = parts.length > 1 ? intPart + '.' + parts[1] : intPart;
+                resultEl.textContent = display;
+
+                // Shrink font if too long
+                const raw = state.current.replace(/^-/, '');
+                resultEl.classList.toggle('small', raw.length > 10);
+
+                expressionEl.textContent = state.expression;
+            }
+
+            function formatNumber(n) {
+                const str = String(n);
+                if (str.length > MAX_DIGITS && !str.includes('e')) {
+                    // Keep as is, let CSS handle overflow
+                }
+                return str;
+            }
+
+            function setResult(val) {
+                // Clamp length
+                let s = String(val);
+                if (s.length > MAX_DIGITS && !s.includes('e')) {
+                    s = s.slice(0, MAX_DIGITS);
+                }
+                state.current = s;
+                updateDisplay();
+            }
+
+            // ---------- Core logic ----------
+            function inputDigit(digit) {
+                if (state.resetNext) {
+                    state.current = '0';
+                    state.resetNext = false;
+                }
+                if (digit === '.' && state.current.includes('.')) return;
+                if (digit === '.' && state.current === '0') {
+                    state.current = '0.';
+                } else if (state.current === '0' && digit !== '.') {
+                    state.current = digit;
+                } else {
+                    if (state.current.replace('-', '').replace('.', '').length >= MAX_DIGITS) return;
+                    state.current += digit;
+                }
+                updateDisplay();
+            }
+
+            function inputOperator(op) {
+                const cur = parseFloat(state.current);
+                if (isNaN(cur)) return;
+
+                if (state.operation && state.previous !== null && !state.resetNext) {
+                    // Chain calculation
+                    const prev = parseFloat(state.previous);
+                    const result = compute(prev, state.operation, cur);
+                    const formatted = formatNumber(result);
+                    state.current = formatted;
+                    state.expression = formatted + ' ' + getOperatorSymbol(op);
+                    state.previous = formatted;
+                } else {
+                    state.expression = state.current + ' ' + getOperatorSymbol(op);
+                    state.previous = state.current;
+                }
+                state.operation = op;
+                state.resetNext = true;
+                updateDisplay();
+            }
+
+            function getOperatorSymbol(op) {
+                const map = { add: '+', subtract: '−', multiply: '×', divide: '÷' };
+                return map[op] || op;
+            }
+
+            function getActualOperator(op) {
+                const map = { add: '+', subtract: '-', multiply: '*', divide: '/' };
+                return map[op] || op;
+            }
+
+            function compute(a, op, b) {
+                const operator = getActualOperator(op);
+                let result;
+                switch (operator) {
+                    case '+': result = a + b; break;
+                    case '-': result = a - b; break;
+                    case '*': result = a * b; break;
+                    case '/':
+                        if (b === 0) return 'Error';
+                        result = a / b;
+                        break;
+                    default: return b;
+                }
+                // Avoid floating-point artifacts
+                if (typeof result === 'number' && !Number.isInteger(result)) {
+                    result = parseFloat(result.toPrecision(12));
+                }
+                return result;
+            }
+
+            function calculate() {
+                if (state.operation === null || state.previous === null) return;
+                const cur = parseFloat(state.current);
+                const prev = parseFloat(state.previous);
+                if (isNaN(cur) || isNaN(prev)) return;
+
+                const result = compute(prev, state.operation, cur);
+                state.expression = state.expression + ' ' + state.current + ' =';
+                state.current = formatNumber(result);
+                state.operation = null;
+                state.previous = null;
+                state.resetNext = true;
+                updateDisplay();
+            }
+
+            function clearAll() {
+                state.current = '0';
+                state.previous = null;
+                state.operation = null;
+                state.resetNext = false;
+                state.expression = '';
+                updateDisplay();
+            }
+
+            function toggleSign() {
+                if (state.current === '0') return;
+                state.current = state.current.startsWith('-')
+                    ? state.current.slice(1)
+                    : '-' + state.current;
+                updateDisplay();
+            }
+
+            function percent() {
+                const num = parseFloat(state.current);
+                if (isNaN(num)) return;
+                state.current = formatNumber(num / 100);
+                updateDisplay();
+            }
+
+            function backspace() {
+                if (state.resetNext) return;
+                if (state.current.length <= 1 || (state.current.length === 2 && state.current.startsWith('-'))) {
+                    state.current = '0';
+                } else {
+                    state.current = state.current.slice(0, -1);
+                }
+                updateDisplay();
+            }
+
+            // ---------- Button event handling ----------
+            function handleAction(action) {
+                switch (action) {
+                    case 'clear': clearAll(); break;
+                    case 'sign': toggleSign(); break;
+                    case 'percent': percent(); break;
+                    case 'add':
+                    case 'subtract':
+                    case 'multiply':
+                    case 'divide':
+                        inputOperator(action);
+                        break;
+                    case 'calculate':
+                        calculate();
+                        break;
+                    default:
+                        if (action === 'backspace') backspace();
+                        break;
+                }
+            }
+
+            // ---------- DOM Events ----------
+            document.querySelector('.buttons').addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn');
+                if (!btn) return;
+
+                const value = btn.dataset.value;
+                const action = btn.dataset.action;
+
+                if (value !== undefined) {
+                    inputDigit(value);
+                } else if (action) {
+                    handleAction(action);
+                }
+            });
+
+            // ---------- Keyboard Events ----------
+            document.addEventListener('keydown', (e) => {
+                const key = e.key;
+
+                // Number keys
+                if (/^[0-9]$/.test(key)) {
+                    e.preventDefault();
+                    inputDigit(key);
+                    return;
+                }
+
+                // Decimal point
+                if (key === '.') {
+                    e.preventDefault();
+                    inputDigit('.');
+                    return;
+                }
+
+                // Operators
+                const keyMap = {
+                    '+': 'add',
+                    '-': 'subtract',
+                    '*': 'multiply',
+                    '/': 'divide',
+                };
+
+                if (key in keyMap) {
+                    e.preventDefault();
+                    inputOperator(keyMap[key]);
+                    return;
+                }
+
+                // Enter or = to calculate
+                if (key === 'Enter' || key === '=') {
+                    e.preventDefault();
+                    calculate();
+                    return;
+                }
+
+                // Escape or Delete to clear
+                if (key === 'Escape' || key === 'Delete') {
+                    e.preventDefault();
+                    clearAll();
+                    return;
+                }
+
+                // Backspace
+                if (key === 'Backspace') {
+                    e.preventDefault();
+                    backspace();
+                    return;
+                }
+
+                // Percent
+                if (key === '%') {
+                    e.preventDefault();
+                    percent();
+                    return;
+                }
+            });
+
+            // ---------- Init ----------
+            updateDisplay();
+        })();
+    </script>
+
+</body>
+</html>
